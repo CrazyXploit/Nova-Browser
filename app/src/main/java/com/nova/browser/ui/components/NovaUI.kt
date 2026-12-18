@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -125,7 +129,7 @@ fun SheetHeader(
         if (onClose != null) {
             IconButton(onClick = onClose) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Rounded.Close,
+                    imageVector = Icons.Rounded.Close,
                     contentDescription = "Close",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -150,7 +154,7 @@ fun NovaScreenHeader(
     ) {
         IconButton(onClick = onBack) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Rounded.ArrowBack,
+                imageVector = Icons.Rounded.ArrowBack,
                 contentDescription = "Back",
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp),
@@ -298,7 +302,7 @@ fun NovaCheckRow(
         }
         if (selected) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Rounded.Check,
+                imageVector = Icons.Rounded.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(18.dp),
