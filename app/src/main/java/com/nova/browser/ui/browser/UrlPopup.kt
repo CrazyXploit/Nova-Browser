@@ -1,59 +1,53 @@
 package com.nova.browser.ui.browser
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.UnfoldLess
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.nova.browser.ui.components.NovaPillButton
+import com.nova.browser.ui.components.NovaSearchField
+import com.nova.browser.ui.theme.novaScreenBrush
 
+/**
+ * Full-screen address entry, the way a browser opens a new tab:
+ * one field, a couple of quiet actions underneath, everything else fades out.
+ */
 @Composable
 fun UrlPopup(
     visible: Boolean,
@@ -65,242 +59,138 @@ fun UrlPopup(
     onToggleMaximize: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    if (!visible) return
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn() + slideInVertically { -it / 12 },
+        exit = fadeOut() + slideOutVertically { -it / 12 },
+    ) {
+        val focus = remember { FocusRequester() }
+        val clipboard = LocalClipboardManager.current
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    val statusBarPad = WindowInsets.statusBars.asPaddingValues()
-    val topPad = statusBarPad.calculateTopPadding()
+        LaunchedEffect(visible) {
+            if (visible) runCatching { focus.requestFocus() }
+        }
 
-    val focusRequester = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-
-    LaunchedEffect(visible, maximized) {
-        focusRequester.requestFocus()
-        keyboard?.show()
-    }
-
-    val selectionColors = TextSelectionColors(
-        handleColor = MaterialTheme.colorScheme.primary,
-        backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-    )
-
-    CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .imePadding(),
+                .background(novaScreenBrush())
+                .imePadding()
+                .padding(top = 8.dp),
         ) {
-            // Background scrim — tap to dismiss
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        keyboard?.hide()
-                        onDismiss()
-                    }
-            )
-
-            // Popup content — sits on top
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        top = topPad + 52.dp,
-                        start = 8.dp,
-                        end = 8.dp,
-                    ),
+                    .padding(start = 4.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!maximized) {
-                    // ── Small popup row ────────────────────────
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Color(0xFF1A1A1A))
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BasicTextField(
-                            value = url,
-                            onValueChange = onUrlChange,
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontFamily = FontFamily.Monospace,
-                            ),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Go,
-                            ),
-                            keyboardActions = KeyboardActions(onGo = { onNavigate() }),
-                            modifier = Modifier
-                                .weight(1f)
-                                .focusRequester(focusRequester),
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = muted,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                NovaSearchField(
+                    value = url,
+                    onValueChange = onUrlChange,
+                    placeholder = "Search or type URL",
+                    onGo = onNavigate,
+                    leading = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = muted,
+                            modifier = Modifier.size(16.dp),
                         )
-                        Spacer(Modifier.width(2.dp))
-                        IconButton(
-                            onClick = onRefresh,
-                            modifier = Modifier.size(34.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.Refresh, "Refresh",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        IconButton(
-                            onClick = onToggleMaximize,
-                            modifier = Modifier.size(34.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.Fullscreen, "Maximize",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        IconButton(
-                            onClick = onNavigate,
-                            modifier = Modifier.size(34.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.Send, "Go",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                } else {
-                    // ── Maximized rectangular editor ──────────
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.Black)
-                            .padding(14.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                "Edit URL",
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                modifier = Modifier.weight(1f),
-                            )
+                    },
+                    trailing = {
+                        if (url.isNotEmpty()) {
                             IconButton(
-                                onClick = onToggleMaximize,
-                                modifier = Modifier.size(30.dp),
+                                onClick = { onUrlChange("") },
+                                modifier = Modifier.size(28.dp),
                             ) {
                                 Icon(
-                                    Icons.Default.FullscreenExit, "Minimize",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    keyboard?.hide()
-                                    onDismiss()
-                                },
-                                modifier = Modifier.size(30.dp),
-                            ) {
-                                Icon(
-                                    Icons.Default.Close, "Close",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Clear",
+                                    tint = muted,
+                                    modifier = Modifier.size(15.dp),
                                 )
                             }
                         }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focus),
+                )
+            }
 
-                        Spacer(Modifier.height(8.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 100.dp, max = 240.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF141414))
-                                .padding(12.dp),
-                        ) {
-                            BasicTextField(
-                                value = url,
-                                onValueChange = onUrlChange,
-                                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    color = Color.White,
-                                    fontSize = 14.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                ),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Uri,
-                                    imeAction = ImeAction.Go,
-                                ),
-                                keyboardActions = KeyboardActions(onGo = { onNavigate() }),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(focusRequester),
-                            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 22.dp, end = 22.dp, top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NovaPillButton(
+                    text = if (maximized) "Compact" else "Expand",
+                    onClick = onToggleMaximize,
+                    icon = if (maximized) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
+                )
+                NovaPillButton(
+                    text = "Paste",
+                    onClick = {
+                        clipboard.getText()?.text?.let { pasted ->
+                            if (pasted.isNotBlank()) onUrlChange(pasted)
                         }
+                    },
+                    icon = Icons.Rounded.ContentPaste,
+                )
+                NovaPillButton(
+                    text = "Reload",
+                    onClick = onRefresh,
+                    icon = Icons.Rounded.Refresh,
+                )
+            }
 
-                        Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(10.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF2A2A2A))
-                                    .clickable { onRefresh() },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(
-                                    Icons.Default.Refresh, null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text("Refresh", color = Color.White, fontSize = 13.sp)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.primary)
-                                    .clickable { onNavigate() },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(
-                                    Icons.Default.Send, null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "Go",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                )
-                            }
-                        }
-                    }
+            AnimatedVisibility(visible = url.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp, vertical = 8.dp),
+                ) {
+                    NovaPillButton(
+                        text = "Go",
+                        onClick = onNavigate,
+                        filled = true,
+                        icon = Icons.Rounded.ArrowForward,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
+
+            if (maximized) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp, vertical = 14.dp),
+                ) {
+                    Text(
+                        text = "Tip: type a search term and press Go — it opens in the current tab.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted,
+                    )
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
+
+private val unusedAnnotatedString: AnnotatedString? = null

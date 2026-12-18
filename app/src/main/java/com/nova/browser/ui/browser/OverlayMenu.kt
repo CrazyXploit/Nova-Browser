@@ -1,58 +1,46 @@
 package com.nova.browser.ui.browser
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.nova.browser.ui.components.Hairline
+import com.nova.browser.ui.components.NovaRow
+import com.nova.browser.ui.components.NovaSheet
+import com.nova.browser.ui.components.NovaToggleRow
+import com.nova.browser.ui.components.SectionLabel
+import com.nova.browser.ui.components.SheetHeader
 
+/**
+ * The overflow sheet. Two groups only: what changes how pages behave,
+ * and where you can go. Values sit on the right, switches only for on/off.
+ */
 @Composable
 fun OverlayMenu(
     visible: Boolean,
@@ -81,133 +69,111 @@ fun OverlayMenu(
     onDownloads: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(180)) + slideInVertically(initialOffsetY = { it }),
-        exit = fadeOut(tween(150)) + slideOutVertically(targetOffsetY = { it }),
-    ) {
-        val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
-        val screenWidth = LocalConfiguration.current.screenWidthDp
-        val menuWidth = (screenWidth - 32).coerceAtMost(400).dp
+    if (!visible) return
 
-        Box(
+    NovaSheet(onDismiss = onDismiss) {
+        SheetHeader(title = "Menu", onClose = onDismiss)
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
-                .clickable { onDismiss() },
-            contentAlignment = Alignment.BottomCenter,
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 18.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(
-                        bottom = navBarPadding.calculateBottomPadding() + 16.dp,
-                        start = 16.dp,
-                        end = 16.dp,
-                    )
-                    .width(menuWidth)
-                    .heightIn(max = 620.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { }
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 12.dp),
-            ) {
-                Text(
-                    "Quick Tools",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                )
-
-                ToggleItem(Icons.Default.Block, "Ad Blocker", adBlockEnabled, onToggleAdBlock)
-                ToggleItem(Icons.Default.Code, "Eruda DevTools", erudaEnabled, onToggleEruda)
-                ToggleItem(Icons.Default.MenuBook, "Reader Mode", readerModeActive, onToggleReader)
-                ToggleItem(Icons.Default.Devices, "Desktop Mode", desktopMode, onToggleDesktop)
-                ToggleItem(Icons.Default.Visibility, "Incognito", isIncognito, onToggleIncognito)
-
-                Spacer(Modifier.size(4.dp))
-
-                ActionItem(
-                    Icons.Default.DarkMode,
-                    "Night Mode",
-                    nightModeLabel,
-                    onCycleNightMode,
-                )
-                ActionItem(
-                    Icons.Default.Image,
-                    "Image Quality",
-                    "$imageQualityLabel${if (dataSaver) " · Data Saver" else ""}",
-                    onImageQuality,
-                )
-                ActionItem(Icons.Default.Movie, "Media on page", null, onMedia)
-                ActionItem(Icons.Default.Search, "Search Engine", null, onSearchEngine)
-                ActionItem(Icons.Default.Search, "Find in page", null, onFind)
-                ActionItem(Icons.Default.History, "History", null, onHistory)
-                ActionItem(Icons.Default.Bookmark, "Bookmarks", null, onBookmarks)
-                ActionItem(Icons.Default.Download, "Downloads", null, onDownloads)
-                ActionItem(Icons.Default.Language, "User Agent", null, onUserAgent)
-                ActionItem(Icons.Default.Public, "My IP Address", null, onMyIp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToggleItem(
-    icon: ImageVector,
-    label: String,
-    checked: Boolean,
-    onToggle: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onToggle() }
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(14.dp))
-        Text(
-            label,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 15.sp,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(checked = checked, onCheckedChange = { onToggle() })
-    }
-}
-
-@Composable
-private fun ActionItem(
-    icon: ImageVector,
-    label: String,
-    sublabel: String?,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                label,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 15.sp,
+            SectionLabel("Page")
+            NovaToggleRow(
+                title = "Block ads and trackers",
+                icon = Icons.Rounded.Shield,
+                checked = adBlockEnabled,
+                onToggle = onToggleAdBlock,
             )
-            if (!sublabel.isNullOrBlank()) {
-                Text(
-                    sublabel,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                )
-            }
+            NovaToggleRow(
+                title = "Desktop site",
+                icon = Icons.Rounded.DesktopWindows,
+                checked = desktopMode,
+                onToggle = onToggleDesktop,
+            )
+            NovaToggleRow(
+                title = "Incognito tab",
+                icon = Icons.Rounded.VisibilityOff,
+                checked = isIncognito,
+                onToggle = onToggleIncognito,
+            )
+            NovaRow(
+                title = "Night mode",
+                icon = Icons.Rounded.DarkMode,
+                subtitle = "Light pages rendered dark",
+                trailing = { ValuePill(nightModeLabel) },
+                onClick = onCycleNightMode,
+            )
+            NovaRow(
+                title = "Reader mode",
+                icon = Icons.Rounded.MenuBook,
+                subtitle = if (readerModeActive) "On — tap to restore page" else "Strip the page to text",
+                trailing = { ValuePill(if (readerModeActive) "On" else "Off") },
+                onClick = onToggleReader,
+            )
+            NovaRow(
+                title = "Image quality",
+                icon = Icons.Rounded.Image,
+                trailing = { ValuePill(imageQualityLabel) },
+                onClick = onImageQuality,
+            )
+            NovaRow(
+                title = "Find in page",
+                icon = Icons.Rounded.Search,
+                onClick = onFind,
+            )
+            NovaRow(
+                title = "Media on this page",
+                icon = Icons.Rounded.VideoLibrary,
+                onClick = onMedia,
+            )
+
+            Spacer(Modifier.height(6.dp))
+            Hairline(Modifier.padding(horizontal = 22.dp))
+            SectionLabel("Browser")
+
+            NovaRow(
+                title = "User agent",
+                icon = if (desktopMode) Icons.Rounded.DesktopWindows else Icons.Rounded.PhoneAndroid,
+                onClick = onUserAgent,
+            )
+            NovaRow(
+                title = "Search engine",
+                icon = Icons.Rounded.Public,
+                onClick = onSearchEngine,
+            )
+            NovaRow(
+                title = "My IP",
+                icon = Icons.Rounded.Info,
+                onClick = onMyIp,
+            )
+            NovaRow(
+                title = "Developer console",
+                icon = Icons.Rounded.BugReport,
+                subtitle = "Injects eruda into the page",
+                trailing = { ValuePill(if (erudaEnabled) "On" else "Off") },
+                onClick = onToggleEruda,
+            )
+
+            Spacer(Modifier.height(6.dp))
+            Hairline(Modifier.padding(horizontal = 22.dp))
+            SectionLabel("Library")
+
+            NovaRow(title = "History", icon = Icons.Rounded.History, onClick = onHistory)
+            NovaRow(title = "Bookmarks", icon = Icons.Rounded.Bookmark, onClick = onBookmarks)
+            NovaRow(title = "Downloads", icon = Icons.Rounded.Download, onClick = onDownloads)
         }
+    }
+}
+
+@Composable
+private fun ValuePill(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

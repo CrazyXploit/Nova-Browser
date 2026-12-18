@@ -1,9 +1,10 @@
 package com.nova.browser.ui.browser
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,45 +12,39 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nova.browser.data.TabEntity
+import com.nova.browser.ui.components.NovaPillButton
+import com.nova.browser.ui.theme.novaGlass
+import com.nova.browser.ui.theme.novaScreenBrush
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Full-screen tab switcher: a two-column grid of quiet cards, the active one
+ * outlined, with a single filled "New tab" action at the bottom.
+ */
 @Composable
 fun TabSwitcherSheet(
     tabs: List<TabEntity>,
@@ -59,44 +54,75 @@ fun TabSwitcherSheet(
     onNew: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
+    AnimatedVisibility(
+        visible = true,
+        enter = fadeIn(),
+        exit = fadeOut(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(novaScreenBrush())
+                .padding(top = 6.dp),
         ) {
-            Text(
-                "Tabs (${tabs.size})",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.weight(1f))
-            FilledTonalButton(onClick = onNew) {
-                Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("New")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 22.dp, end = 10.dp, top = 4.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Tabs",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = if (tabs.size == 1) "1 open" else "${tabs.size} open",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
-        }
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxHeight(0.8f),
-        ) {
-            items(tabs, key = { it.id }) { tab ->
-                TabCard(
-                    tab = tab,
-                    active = tab.id == activeId,
-                    onClick = { onSelect(tab.id); onDismiss() },
-                    onClose = { onClose(tab.id) },
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                items(tabs, key = { it.id }) { tab ->
+                    TabCard(
+                        tab = tab,
+                        active = tab.id == activeId,
+                        onClick = { onSelect(tab.id) },
+                        onClose = { onClose(tab.id) },
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+            ) {
+                NovaPillButton(
+                    text = "New tab",
+                    onClick = onNew,
+                    filled = true,
+                    icon = Icons.Rounded.Add,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -110,80 +136,79 @@ private fun TabCard(
     onClick: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val scale by animateFloatAsState(
-        targetValue = if (active) 1f else 0.96f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "scale",
-    )
-    Box(
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val host = tab.url
+        .removePrefix("https://")
+        .removePrefix("http://")
+        .substringBefore('/')
+        .ifBlank { if (tab.url.startsWith("about:")) "New tab" else tab.url }
+
+    Column(
         modifier = Modifier
-            .aspectRatio(0.85f)
-            .scale(scale)
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        MaterialTheme.colorScheme.surface,
-                    )
-                )
+            .fillMaxWidth()
+            .height(132.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(novaGlass(strong = active))
+            .border(
+                width = if (active) 1.2.dp else 0.7.dp,
+                color = if (active) onSurface else MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(18.dp),
             )
-            .clickable { onClick() }
-            .padding(12.dp),
+            .clickable(onClick = onClick)
+            .padding(14.dp),
     ) {
-        if (active) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.fillMaxWidth().height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.tertiary,
-                            )
-                        )
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(novaGlass(strong = true)),
+                contentAlignment = Alignment.Center,
+            ) {
+                val letter = host.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()
+                if (letter != null && !tab.url.startsWith("about:")) {
+                    Text(
+                        text = letter.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = onSurface,
                     )
-            )
-        }
-        Column(Modifier.fillMaxSize()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center,
-                ) {
+                } else {
                     Icon(
-                        Icons.Default.Language, null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    tab.title.ifBlank { "New Tab" },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
-                    Icon(
-                        Icons.Default.Close, "Close",
-                        modifier = Modifier.size(14.dp),
+                        imageVector = Icons.Rounded.Public,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }
             Spacer(Modifier.weight(1f))
-            Text(
-                tab.url,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.size(26.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Close tab",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
         }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = if (tab.title.isBlank()) host else tab.title,
+            style = MaterialTheme.typography.titleSmall,
+            color = onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = host,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

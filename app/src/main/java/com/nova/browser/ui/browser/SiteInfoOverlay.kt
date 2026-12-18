@@ -1,23 +1,12 @@
 package com.nova.browser.ui.browser
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,33 +14,30 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nova.browser.data.ConnectionInfo
 import com.nova.browser.data.CookieReader
 import com.nova.browser.data.SiteInfo
+import com.nova.browser.ui.components.Hairline
+import com.nova.browser.ui.components.NovaSheet
+import com.nova.browser.ui.components.SectionLabel
+import com.nova.browser.ui.components.SheetHeader
+import com.nova.browser.ui.theme.novaGlass
 
 @Composable
 fun SiteInfoOverlay(
@@ -59,341 +45,179 @@ fun SiteInfoOverlay(
     trackersBlocked: Int,
     onDismiss: () -> Unit,
 ) {
-    val info = SiteInfo.analyze(url)
-    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
-    val ctx = LocalContext.current
+    val info = remember(url) { SiteInfo.analyze(url) }
+    val secure = remember(url) { ConnectionInfo.isSecure(url) }
+    val insecure = remember(url) { ConnectionInfo.isInsecure(url) }
+    val cookies = remember(url) { CookieReader.cookiesFor(url) }
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
 
-    val secure = ConnectionInfo.isSecure(url)
-    val insecure = ConnectionInfo.isInsecure(url)
+    NovaSheet(onDismiss = onDismiss) {
+        SheetHeader(
+            title = if (info.host.isBlank()) "Site info" else info.host,
+            subtitle = info.domainAgeHint,
+            onClose = onDismiss,
+        )
+        Hairline(Modifier.padding(horizontal = 22.dp))
 
-    var cookies by remember(url) { mutableStateOf(CookieReader.cookiesFor(url)) }
-    var showAllCookies by remember(url) { mutableStateOf(false) }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
-            .clickable { onDismiss() },
-        contentAlignment = Alignment.BottomCenter,
-    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = navBarPadding.calculateBottomPadding())
-                .heightIn(max = 640.dp)
-                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .clickable { }
-                .padding(20.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 22.dp),
         ) {
-            // ── Header ────────────────────────────────────
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = when {
-                        secure -> Icons.Default.Lock
-                        insecure -> Icons.Default.Warning
-                        else -> Icons.Default.Language
-                    },
-                    contentDescription = null,
-                    tint = when {
-                        secure -> Color(0xFF34D399)
-                        insecure -> MaterialTheme.colorScheme.error
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(28.dp),
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = when {
-                            secure -> "Connection is secure"
-                            insecure -> "Not secure"
-                            else -> "Internal page"
-                        },
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                    )
-                    Text(
-                        info.host.ifBlank { "unknown" },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp,
-                    )
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, "Close")
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            // ── Tracker card ─────────────────────────────
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                    .padding(14.dp),
+                    .padding(horizontal = 22.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    Icons.Default.Lock, null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
+                    imageVector = if (secure) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
+                Spacer(Modifier.width(10.dp))
+                Column {
                     Text(
-                        "$trackersBlocked trackers & ads blocked",
+                        text = when {
+                            secure -> "Connection is encrypted"
+                            insecure -> "Connection is not encrypted"
+                            else -> "Connection type unknown"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
                     )
                     Text(
-                        "On this page",
+                        text = "${info.scheme} · port ${info.port}",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
                     )
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
-
-            // ── URL details ─────────────────────────────
-            Section("URL Details")
-            InfoRow("Scheme", info.scheme)
-            InfoRow("Host", info.host)
-            InfoRow("Port", info.port)
-            InfoRow("Path", info.path)
-            if (info.query.isNotBlank()) InfoRow("Query", info.query)
-            InfoRow("TLD", if (info.tld.isNotBlank()) ".${info.tld}" else "—")
-
-            Spacer(Modifier.height(16.dp))
-
-            // ── Cookies ──────────────────────────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Cookies",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    "${cookies.size}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                )
+            InfoBlock {
+                InfoLine("Host", info.host.ifBlank { "—" })
+                InfoLine("Path", info.path.ifBlank { "/" })
+                if (info.query.isNotBlank()) InfoLine("Query", info.query)
+                InfoLine("TLD", info.tld.ifBlank { "—" })
+                InfoLine("Blocked", trackersBlocked.toString())
             }
 
-            Spacer(Modifier.height(8.dp))
-
+            SectionLabel("Cookies (${cookies.size})")
             if (cookies.isEmpty()) {
                 Text(
-                    "No cookies for this site",
+                    text = "No cookies stored for this site.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 22.dp),
                 )
             } else {
-                val visible = if (showAllCookies) cookies else cookies.take(5)
-
-                visible.forEach { cookie ->
-                    CookieRow(cookie)
-                    Spacer(Modifier.height(6.dp))
-                }
-
-                if (cookies.size > 5 && !showAllCookies) {
-                    Text(
-                        text = "Show ${cookies.size - 5} more…",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 13.sp,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { showAllCookies = true }
-                            .padding(vertical = 6.dp, horizontal = 4.dp),
-                    )
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                // Copy buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CopyButton(
-                        modifier = Modifier.weight(1f),
-                        label = "Copy all",
-                    ) {
-                        val text = CookieReader.buildPretty(cookies)
-                        copyToClipboard(ctx, "Cookies", text)
+                Column(Modifier.padding(horizontal = 22.dp)) {
+                    cookies.take(12).forEach { cookie ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = cookie.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = cookie.maskedValue,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = "Copy cookie",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable {
+                                        clipboard.setText(AnnotatedString(cookie.value))
+                                    }
+                                    .padding(6.dp),
+                            )
+                        }
                     }
-                    CopyButton(
-                        modifier = Modifier.weight(1f),
-                        label = "Copy header",
-                    ) {
-                        val text = CookieReader.buildCookieHeader(cookies)
-                        copyToClipboard(ctx, "Cookie header", text)
+                    if (cookies.size > 12) {
+                        Text(
+                            text = "${cookies.size - 12} more not shown",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
-
-            // ── Security ─────────────────────────────────
-            Section("Security")
-            CheckRow("Encrypted (HTTPS)", secure)
-            CheckRow("No mixed content risk", secure)
-            CheckRow("Known domain type", info.domainAgeHint.isNotBlank())
-
-            Spacer(Modifier.height(16.dp))
-
-            Section("Domain Type")
-            Text(
-                info.domainAgeHint,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
-            )
-
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp),
+            ) {
+                Text(
+                    text = "Copy full URL",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(novaGlass())
+                        .clickable { clipboard.setText(AnnotatedString(url)) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun CookieRow(cookie: CookieReader.CookieEntry) {
-    var expanded by remember { mutableStateOf(false) }
-
+private fun InfoBlock(content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .clickable { expanded = !expanded }
-            .padding(10.dp),
+            .padding(horizontal = 22.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(novaGlass())
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = cookie.name,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
-            if (cookie.secure) {
-                Text(
-                    "secure",
-                    color = Color(0xFF34D399),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = if (expanded) cookie.value else cookie.maskedValue,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 11.sp,
-            fontFamily = FontFamily.Monospace,
-            maxLines = if (expanded) 4 else 1,
-        )
+        content()
     }
 }
 
 @Composable
-private fun CopyButton(
-    modifier: Modifier = Modifier,
-    label: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = modifier
-            .height(38.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-            .clickable { onClick() },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            Icons.Default.ContentCopy, null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            label,
-            color = MaterialTheme.colorScheme.primary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun Section(title: String) {
-    Text(
-        title,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        modifier = Modifier.padding(bottom = 8.dp),
-    )
-}
-
-@Composable
-private fun CheckRow(label: String, ok: Boolean) {
-    Row(
-        modifier = Modifier.padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            Icons.Default.Check, null,
-            tint = if (ok) Color(0xFF34D399) else MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(14.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp,
-        )
-    }
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
+private fun InfoLine(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            label,
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp,
-            modifier = Modifier.width(120.dp),
+            modifier = Modifier.width(70.dp),
         )
         Text(
-            value.ifBlank { "—" },
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 13.sp,
-            fontFamily = FontFamily.Monospace,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
     }
-}
-
-private fun copyToClipboard(context: Context, label: String, text: String) {
-    try {
-        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
-    } catch (_: Exception) { }
 }

@@ -3,40 +3,43 @@ package com.nova.browser.ui.browser
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Tab
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.nova.browser.ui.theme.novaGlass
 
+/**
+ * Chrome-style top bar: one translucent pill holding the site chip and the
+ * page actions, with the tab count and overflow menu outside it.
+ */
 @Composable
 fun UrlBar(
     url: String,
@@ -53,160 +56,143 @@ fun UrlBar(
     onTabsClick: () -> Unit,
     tabCount: Int,
 ) {
-    val isSecure = url.startsWith("https")
-    val isHome = url.isBlank()
-
-    // Subtle scale animation when loading
-    val barScale by animateFloatAsState(
-        targetValue = if (loading) 0.98f else 1f,
-        animationSpec = tween(200),
-        label = "url_scale",
+    val fill by animateFloatAsState(
+        targetValue = (progress.coerceIn(0, 100) / 100f),
+        animationSpec = tween(220),
+        label = "url_progress",
     )
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val isEmpty = url.isBlank()
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                if (isIncognito) Color(0xFF1A0E2E)
-                else MaterialTheme.colorScheme.background
-            )
-            .statusBarsPadding()
+            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .weight(1f)
+                .height(44.dp)
+                .clip(RoundedCornerShape(50))
+                .background(novaGlass(strong = true))
+                .border(
+                    width = 0.8.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(50),
+                )
+                .clickable(onClick = onBarClick),
         ) {
-            // ── Shield icon (left) ─────────────────────
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onShieldClick() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Shield,
-                    contentDescription = "Site info",
-                    tint = when {
-                        isHome -> MaterialTheme.colorScheme.onSurfaceVariant
-                        isSecure -> Color(0xFF34D399)
-                        else -> MaterialTheme.colorScheme.error
-                    },
-                    modifier = Modifier.size(22.dp),
-                )
-                // Tracker badge
-                if (trackersBlocked > 0) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 4.dp, end = 4.dp)
-                            .size(14.dp)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (trackersBlocked > 99) "99" else trackersBlocked.toString(),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.width(4.dp))
-
-            // ── URL pill (middle) ──────────────────────
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(42.dp)
-                    .clip(RoundedCornerShape(21.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onBarClick() }
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (isHome) Icons.Default.Search else Icons.Default.Language,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = if (isHome) "Search or enter URL" else url,
-                        color = if (isHome) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(4.dp))
-
-            // ── Tabs counter (right) ───────────────────
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onTabsClick() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Tab,
-                    contentDescription = "Tabs",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(22.dp),
-                )
-                if (tabCount > 0) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 4.dp, end = 4.dp)
-                            .size(16.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (tabCount > 99) "99" else tabCount.toString(),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-        }
-
-        // ── Thin progress line ─────────────────────────
-        if (progress in 1..99) {
-            LinearProgressIndicator(
-                progress = { progress / 100f },
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.5.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = Color.Transparent,
-            )
+                    .height(44.dp)
+                    .padding(start = 16.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when {
+                    isIncognito -> Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = "Incognito",
+                        tint = muted,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    isEmpty -> Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = muted,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    else -> Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = "Secure",
+                        tint = muted,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+                Spacer(Modifier.width(9.dp))
+                Text(
+                    text = if (isEmpty) "Search or type URL" else url,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isEmpty) muted else onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (trackersBlocked > 0) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable(onClick = onShieldClick)
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shield,
+                            contentDescription = "Blocked",
+                            tint = muted,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = trackersBlocked.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = muted,
+                        )
+                    }
+                    Spacer(Modifier.width(2.dp))
+                }
+                if (!isEmpty) {
+                    BarIcon(
+                        icon = if (isBookmarked) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                        description = "Bookmark",
+                        tint = if (isBookmarked) onSurface else muted,
+                        onClick = onBookmarkClick,
+                    )
+                }
+                BarIcon(
+                    icon = if (loading) Icons.Rounded.Close else Icons.Rounded.Refresh,
+                    description = if (loading) "Stop" else "Reload",
+                    tint = muted,
+                    onClick = onRefreshClick,
+                )
+            }
+
+            // Hairline progress along the bottom edge of the pill.
+            if (loading || (progress in 1..99)) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(fill.coerceIn(0.02f, 1f))
+                        .height(1.6.dp)
+                        .background(onSurface),
+                )
+            }
         }
+
+    }
+}
+
+@Composable
+private fun BarIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }

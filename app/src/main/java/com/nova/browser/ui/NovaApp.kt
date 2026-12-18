@@ -3,8 +3,6 @@ package com.nova.browser.ui
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -21,30 +19,10 @@ fun NovaApp() {
     NavHost(
         navController = nav,
         startDestination = "browser",
-        enterTransition = {
-            slideInHorizontally(
-                initialOffsetX = { it },
-                animationSpec = tween(250),
-            ) + fadeIn(tween(250))
-        },
-        exitTransition = {
-            slideOutHorizontally(
-                targetOffsetX = { -it / 4 },
-                animationSpec = tween(250),
-            ) + fadeOut(tween(250))
-        },
-        popEnterTransition = {
-            slideInHorizontally(
-                initialOffsetX = { -it / 4 },
-                animationSpec = tween(250),
-            ) + fadeIn(tween(250))
-        },
-        popExitTransition = {
-            slideOutHorizontally(
-                targetOffsetX = { it },
-                animationSpec = tween(250),
-            ) + fadeOut(tween(250))
-        },
+        enterTransition = { fadeIn(tween(180)) },
+        exitTransition = { fadeOut(tween(140)) },
+        popEnterTransition = { fadeIn(tween(180)) },
+        popExitTransition = { fadeOut(tween(140)) },
     ) {
         composable("browser") {
             BrowserScreen(

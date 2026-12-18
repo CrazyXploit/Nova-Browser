@@ -1,36 +1,30 @@
 package com.nova.browser.ui.browser
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nova.browser.data.UserAgentManager
+import com.nova.browser.ui.components.Hairline
+import com.nova.browser.ui.components.NovaCheckRow
+import com.nova.browser.ui.components.NovaSheet
+import com.nova.browser.ui.components.SectionLabel
+import com.nova.browser.ui.components.SheetHeader
+
+private const val IPHONE_UA =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 " +
+        "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+
+private const val CHROME_WINDOWS_UA =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+private const val FIREFOX_LINUX_UA =
+    "Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0"
 
 @Composable
 fun UserAgentPicker(
@@ -38,101 +32,54 @@ fun UserAgentPicker(
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
-            .clickable { onDismiss() },
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = navBarPadding.calculateBottomPadding())
-                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .clickable { }
-                .padding(20.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "User Agent",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, "Close")
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            UaOption(
-                title = "Mobile (default)",
-                subtitle = "Standard Android Chrome",
+    NovaSheet(onDismiss = onDismiss) {
+        SheetHeader(
+            title = "User agent",
+            subtitle = "How sites see this browser",
+            onClose = onDismiss,
+        )
+        Hairline(Modifier.padding(horizontal = 22.dp))
+        Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+            SectionLabel("Device")
+            NovaCheckRow(
+                title = "Mobile",
+                subtitle = "Default Android WebView agent",
                 selected = current == UserAgentManager.Mode.MOBILE,
                 onClick = { onPick("mobile") },
             )
-            UaOption(
+            NovaCheckRow(
                 title = "Desktop",
-                subtitle = "Chrome 120 on Linux x64",
+                subtitle = "Requests the full desktop layout",
                 selected = current == UserAgentManager.Mode.DESKTOP,
                 onClick = { onPick("desktop") },
             )
-            UaOption(
-                title = "Custom",
-                subtitle = UserAgentManager.customUa.ifBlank { "Not configured" },
-                selected = current == UserAgentManager.Mode.CUSTOM,
-                onClick = { onPick(UserAgentManager.customUa.ifBlank { "mobile" }) },
+            SectionLabel("Presets")
+            NovaCheckRow(
+                title = "iPhone · Safari",
+                subtitle = "iOS 17 mobile agent",
+                selected = false,
+                onClick = { onPick(IPHONE_UA) },
             )
+            NovaCheckRow(
+                title = "Windows · Chrome",
+                subtitle = "Chrome 120 on Windows 10",
+                selected = false,
+                onClick = { onPick(CHROME_WINDOWS_UA) },
+            )
+            NovaCheckRow(
+                title = "Linux · Firefox",
+                subtitle = "Firefox 121 on Linux",
+                selected = false,
+                onClick = { onPick(FIREFOX_LINUX_UA) },
+            )
+            if (current == UserAgentManager.Mode.CUSTOM) {
+                Text(
+                    text = "Custom agent active: ${UserAgentManager.customUa.take(64)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                )
+            }
         }
     }
-}
-
-@Composable
-private fun UaOption(
-    title: String,
-    subtitle: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
-            .clickable { onClick() }
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium,
-                fontSize = 15.sp,
-            )
-            Text(
-                subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-        }
-        if (selected) {
-            Icon(
-                Icons.Default.Check, null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-    Spacer(Modifier.height(8.dp))
 }

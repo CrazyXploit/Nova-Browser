@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,9 +16,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nova.browser.ui.home.HomeBackgroundPicker
+import com.nova.browser.ui.theme.novaScreenBrush
 import com.nova.browser.ui.home.HomeDashboard
 
 private const val HOME_PLACEHOLDER = "about:home"
@@ -46,9 +49,13 @@ fun BrowserScreen(
 
     BackHandler(enabled = !state.isHomeVisible) { vm.goBackOrHome() }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(novaScreenBrush()),
+    ) {
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             topBar = {
                 UrlBar(
                     url = if (state.isHomeVisible) "" else state.activeTab?.url.orEmpty(),

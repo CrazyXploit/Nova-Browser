@@ -8,63 +8,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.nova.browser.data.HomeBackgroundManager
+import com.nova.browser.ui.theme.LocalNovaDark
 
+/**
+ * Home wallpaper. Every preset is a near-black monochrome gradient with at most
+ * a faint tint, so the chrome on top stays legible.
+ */
 @Composable
 fun HomeBackground(
     preset: HomeBackgroundManager.Preset,
     customColor: Long,
     content: @Composable () -> Unit,
 ) {
-    val brush = when (preset) {
-        HomeBackgroundManager.Preset.NOVA -> Brush.linearGradient(
-            listOf(
-                Color(0xFF0A0A0A),
-                Color(0xFF1A0F2E),
-                Color(0xFF0A0A0A),
-            )
-        )
-        HomeBackgroundManager.Preset.OCEAN -> Brush.linearGradient(
-            listOf(
-                Color(0xFF0A0A1A),
-                Color(0xFF0A1F2E),
-                Color(0xFF0A0A0A),
-            )
-        )
-        HomeBackgroundManager.Preset.SUNSET -> Brush.linearGradient(
-            listOf(
-                Color(0xFF1A0A0A),
-                Color(0xFF2E1A0A),
-                Color(0xFF0A0A0A),
-            )
-        )
-        HomeBackgroundManager.Preset.FOREST -> Brush.linearGradient(
-            listOf(
-                Color(0xFF0A1A0A),
-                Color(0xFF0F2E1A),
-                Color(0xFF0A0A0A),
-            )
-        )
-        HomeBackgroundManager.Preset.MONO -> Brush.linearGradient(
-            listOf(
-                Color(0xFF0A0A0A),
-                Color(0xFF1A1A1A),
-                Color(0xFF0A0A0A),
-            )
-        )
-        HomeBackgroundManager.Preset.COSMIC -> Brush.linearGradient(
-            listOf(
-                Color(0xFF0F0A1A),
-                Color(0xFF2E1A3E),
-                Color(0xFF0A0A0A),
-            )
-        )
-        HomeBackgroundManager.Preset.SOLID -> Brush.linearGradient(
-            listOf(
-                Color(customColor),
-                Color(customColor),
-            )
-        )
-    }
+    val dark = LocalNovaDark.current
+    val brush = if (dark) darkBrush(preset, customColor) else lightBrush(preset)
 
     Box(
         modifier = Modifier
@@ -74,3 +31,33 @@ fun HomeBackground(
         content()
     }
 }
+
+private fun darkBrush(
+    preset: HomeBackgroundManager.Preset,
+    customColor: Long,
+): Brush {
+    val top: Color = when (preset) {
+        HomeBackgroundManager.Preset.NOVA -> Color(0xFF15151A)
+        HomeBackgroundManager.Preset.OCEAN -> Color(0xFF0E1518)
+        HomeBackgroundManager.Preset.SUNSET -> Color(0xFF181312)
+        HomeBackgroundManager.Preset.FOREST -> Color(0xFF101512)
+        HomeBackgroundManager.Preset.MONO -> Color(0xFF141414)
+        HomeBackgroundManager.Preset.COSMIC -> Color(0xFF0F0E16)
+        HomeBackgroundManager.Preset.SOLID -> Color(customColor).copy(alpha = 0.22f)
+    }
+    val mid: Color = when (preset) {
+        HomeBackgroundManager.Preset.SOLID -> Color.Black
+        else -> Color(0xFF0A0A0B)
+    }
+    return Brush.verticalGradient(
+        0f to top,
+        0.55f to mid,
+        1f to Color.Black,
+    )
+}
+
+private fun lightBrush(preset: HomeBackgroundManager.Preset): Brush = Brush.verticalGradient(
+    0f to Color(0xFFF4F4F6),
+    0.6f to Color(0xFFFAFAFA),
+    1f to Color(0xFFFFFFFF),
+)
